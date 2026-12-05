@@ -50,3 +50,4 @@
 ## Phase 4: Profile (in progress)
 
 - Implemented the private My Ink Lines editor locally. Chrome confirmed editing all five lines, saving, reloading and reopening the editor. Local MariaDB and HTTP tests passed for account isolation, ordered replacement, invalid-length rejection, CSRF and preservation after failed validation. The current submission ZIPs still correspond to the deployed core release. Next: contact text and profile completion state.
+- Part 1 design alignment: contact details are private and intended for mutual matches. Added owner-only contact editing and clearing with server-computed profile completion. Verified locally with two accounts, a 100-emoji boundary, CSRF rejection, preservation after invalid updates, and clearing contact. The production core remains deployed; the updated profile awaits release.

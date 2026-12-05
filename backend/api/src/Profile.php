@@ -2,6 +2,31 @@
 /** Store each account's five profile lines in reading order. */
 class Profile
 {
+    /** Return private settings and completion status for the session owner. */
+    public static function own(PDO $db, int $user): array
+    {
+        $query = $db->prepare('SELECT contact FROM ink_users WHERE id = ?');
+        $query->execute([$user]);
+        $contact = (string) $query->fetchColumn();
+        $lines = self::lines($db, $user);
+        return [
+            'lines' => $lines,
+            'contact' => $contact,
+            'complete' => count($lines) === LINES_PER_PROFILE && $contact !== '',
+        ];
+    }
+
+    /** Save or clear the account owner's contact text. */
+    public static function saveContact(PDO $db, int $user, $input): void
+    {
+        $contact = is_string($input) ? preg_replace('/\A[\s\p{Z}]+|[\s\p{Z}]+\z/u', '', $input) : null;
+        if ($contact === null || !preg_match('/\A.{0,' . CONTACT_MAX_LENGTH . '}\z/us', $contact)) {
+            throw new InvalidArgumentException('Enter contact text of up to 100 characters.');
+        }
+        $statement = $db->prepare('UPDATE ink_users SET contact = ? WHERE id = ?');
+        $statement->execute([$contact === '' ? null : $contact, $user]);
+    }
+
     /** Return only the current user's lines, including an empty list for a new profile. */
     public static function lines(PDO $db, int $user): array
     {

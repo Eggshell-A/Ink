@@ -67,3 +67,5 @@ Both operations require the author's session and CSRF token. PUT accepts the sam
 ## GET /ink/api/profile and PUT /ink/api/profile/lines
 
 Both routes require a signed-in account. GET returns `{"lines":[]}` for a new account or the saved strings in position order. PUT requires the session CSRF token and accepts `{"lines":["One","Two","Three","Four","Five"]}`. It trims each string and requires 1–120 Unicode code points per line. Success returns the five saved strings in the same shape. The owner comes from the session. Guest access returns 401, invalid CSRF returns 403, and invalid line input returns 422. A failed save preserves the prior five lines.
+
+GET /ink/api/profile and successful profile updates return the owner's lines, contact string and boolean complete flag. PUT /ink/api/profile accepts a contact string of at most 100 Unicode code points. An empty string clears it. Completion requires five saved lines and nonempty contact. Both update endpoints require CSRF. The timeline response contains no contact field.

@@ -20,7 +20,7 @@ if ($path === '/ink/api/health') {
 }
 
 $methods = [
-    '/ink/api/profile' => 'GET',
+    '/ink/api/profile' => 'GET, PUT',
     '/ink/api/profile/lines' => 'PUT',
     '/ink/api/posts' => 'GET, POST',
     '/ink/api/auth/me' => 'GET',
@@ -95,13 +95,19 @@ try {
         require_once __DIR__ . '/src/Profile.php';
         $owner = $_SESSION['user']['id'];
         try {
-            $lines = $method === 'GET'
-                ? Profile::lines($db, $owner)
-                : Profile::saveLines($db, $owner, $input['lines'] ?? null);
-            echo json_encode(['lines' => $lines]);
+            if ($method === 'PUT') {
+                if ($path === '/ink/api/profile/lines') {
+                    Profile::saveLines($db, $owner, $input['lines'] ?? null);
+                } else {
+                    Profile::saveContact($db, $owner, $input['contact'] ?? null);
+                }
+            }
+            echo json_encode(Profile::own($db, $owner));
         } catch (InvalidArgumentException $error) {
             http_response_code(422);
-            echo json_encode(['error' => 'Enter five Ink Lines of 1 to 120 characters each.']);
+            echo json_encode(['error' => $path === '/ink/api/profile/lines'
+                ? 'Enter five Ink Lines of 1 to 120 characters each.'
+                : 'Enter contact text of up to 100 characters.']);
         }
         exit;
     }
