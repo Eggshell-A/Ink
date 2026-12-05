@@ -1,0 +1,5 @@
+# Send API routes to the front controller and deny private directories.
+RewriteEngine On
+RewriteRule ^(config|src)(/|$) - [F,L,NC]
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L]

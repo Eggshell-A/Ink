@@ -1,0 +1,10 @@
+# Local dependencies, build output and private configuration.
+node_modules/
+dist/
+backend/api/config/config.php
+.DS_Store
+
+# Local delivery archives and environment overrides.
+submission/
+.env
+.env.*
