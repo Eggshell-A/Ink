@@ -51,3 +51,10 @@
 
 - Implemented the private My Ink Lines editor locally. Chrome confirmed editing all five lines, saving, reloading and reopening the editor. Local MariaDB and HTTP tests passed for account isolation, ordered replacement, invalid-length rejection, CSRF and preservation after failed validation. The current submission ZIPs still correspond to the deployed core release. Next: contact text and profile completion state.
 - Part 1 design alignment: contact details are private and intended for mutual matches. Added owner-only contact editing and clearing with server-computed profile completion. Verified locally with two accounts, a 100-emoji boundary, CSRF rejection, preservation after invalid updates, and clearing contact. The production core remains deployed; the updated profile awaits release.
+
+## Part 2 release candidate
+
+- A two-account Chrome check on NuWebSpace confirmed registration, login, creating, reading, editing and deleting a post, and sign-out on the deployed core release. Use the canonical /ink/ URL on this host.
+- The expanded local build adds Profile, Discover, Inbox, Matches, Daily Ink, Resonate, notifications, blocking and reporting. Local MariaDB service checks covered matching, daily eligibility and social actions. Local Chrome exercised the post lifecycle, profile setup, reciprocal matching, contact visibility, activity and Daily Ink opt-in using test accounts.
+- Rebuilt the frontend from the submission ZIP and compared its complete output with the local distribution. All archived PHP sources passed syntax checks. This release candidate includes the expanded features in both submission archives.
+- The university homepage still served index-PXDDK2ci.js when checked. The expanded frontend builds index-BWFBUkCh.js. Production verification for the expanded release and the student's recorded explanation and Blackboard submission are pending.

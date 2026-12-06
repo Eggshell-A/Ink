@@ -1,5 +1,7 @@
 // Load visible timeline posts one cursor page at a time.
 import { useEffect, useRef, useState } from 'react';
+import SafetyActions from './SafetyActions.jsx';
+import { api } from './api.js';
 import PostActions from './PostActions.jsx';
 import styled from '@emotion/styled';
 
@@ -13,8 +15,46 @@ const Entry = styled.article`
   }
 `;
 
+/** Save the reaction before updating its count and pressed state. */
+function Resonate({ post, session, onUpdate }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  /** Retry safely using the desired state and the server's current count. */
+  async function toggle() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await api('/posts/' + post.id + '/resonate', {
+        method: post.resonated ? 'DELETE' : 'POST',
+        token: session.csrf_token,
+      });
+      onUpdate(result);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-pressed={post.resonated}
+        disabled={busy}
+        onClick={toggle}
+      >
+        Resonate · {post.resonance_count}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}
+
 /** Render the first page and load older posts when the paging button comes into view. */
-export default function Timeline({ session }) {
+export default function Timeline({ session, onChange }) {
   const [posts, setPosts] = useState([]);
   const [cursor, setCursor] = useState(null);
   const [next, setNext] = useState(null);
@@ -22,6 +62,14 @@ export default function Timeline({ session }) {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const more = useRef(null);
+  const blocked = useRef(new Set());
+
+  /** Remove every loaded post from the newly blocked account. */
+  function hideUser(id) {
+    blocked.current.add(id);
+    setPosts((rows) => rows.filter((row) => Number(row.user_id) !== id));
+    onChange?.();
+  }
 
   useEffect(() => {
     const controller = new globalThis.AbortController();
@@ -37,8 +85,11 @@ export default function Timeline({ session }) {
         if (!response.ok) throw new Error();
         const page = await response.json();
         if (!controller.signal.aborted) {
+          const visible = page.posts.filter(
+            (post) => !blocked.current.has(Number(post.user_id)),
+          );
           setPosts((previous) =>
-            cursor ? [...previous, ...page.posts] : page.posts,
+            cursor ? [...previous, ...visible] : visible,
           );
           setNext(page.next_before_id);
         }
@@ -80,6 +131,25 @@ export default function Timeline({ session }) {
           </time>
           {post.updated_at && <small> (edited)</small>}
           <p>{post.body}</p>
+          <Resonate
+            post={post}
+            session={session}
+            onUpdate={(result) =>
+              setPosts((rows) =>
+                rows.map((row) =>
+                  row.id === post.id ? { ...row, ...result } : row,
+                ),
+              )
+            }
+          />
+          {post.username !== session.user.username && (
+            <SafetyActions
+              session={session}
+              userId={post.user_id}
+              postId={post.id}
+              onChange={hideUser}
+            />
+          )}
           {post.username === session.user.username && (
             <PostActions
               post={post}

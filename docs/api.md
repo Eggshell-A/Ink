@@ -69,3 +69,31 @@ Both operations require the author's session and CSRF token. PUT accepts the sam
 Both routes require a signed-in account. GET returns `{"lines":[]}` for a new account or the saved strings in position order. PUT requires the session CSRF token and accepts `{"lines":["One","Two","Three","Four","Five"]}`. It trims each string and requires 1–120 Unicode code points per line. Success returns the five saved strings in the same shape. The owner comes from the session. Guest access returns 401, invalid CSRF returns 403, and invalid line input returns 422. A failed save preserves the prior five lines.
 
 GET /ink/api/profile and successful profile updates return the owner's lines, contact string and boolean complete flag. PUT /ink/api/profile accepts a contact string of at most 100 Unicode code points. An empty string clears it. Completion requires five saved lines and nonempty contact. Both update endpoints require CSRF. The timeline response contains no contact field.
+
+## Discover, Inbox and Matches
+
+All community endpoints require a signed-in session. Writes require its CSRF header. Invalid inputs return 422, an unavailable object returns 404, and an unavailable or stale action returns 409. GET responses and private contact data use no-store.
+
+| Request | Result |
+| --- | --- |
+| GET /ink/api/discover/next | card or null, and threshold. A card includes id, username and five lines with id and body. |
+| POST /ink/api/discover/respond | Send target_id and picked_line_ids. Returns outcome skipped, interest or match. Also handles Inbox responses. |
+| GET /ink/api/inbox | cards, own_lines and threshold. Incoming cards include picked_lines from the viewer's own profile. |
+| GET /ink/api/matches | matches containing id, user_id, username, lines and contact (nullable). |
+| DELETE /ink/api/matches/{id} | removed is true. |
+
+## Daily Ink
+
+GET /ink/api/daily returns enabled, complete, the Hong Kong date and status. A pending draw also includes one anonymous line. PUT /ink/api/daily/settings accepts a boolean enabled. POST /ink/api/daily/draw, /match and /pass under the daily prefix return the updated state. The UI supplies the date when acting on a draw. Status may be ready, pending, passed, matched, unavailable, empty, disabled or incomplete.
+
+## Activity and safety
+
+| Request | Result |
+| --- | --- |
+| POST or DELETE /ink/api/posts/{id}/resonate | Returns resonated and resonance_count. These fields and user_id are also available in timeline rows. |
+| GET /ink/api/notifications | notifications (id, type, actor_id, username, ref_id, is_read and created_at) and unread_count. |
+| POST /ink/api/notifications/read | Optional through_id marks notifications up to that ID read. Returns ok. |
+| GET /ink/api/blocks | blocks with user_id and username. |
+| POST /ink/api/blocks | target_user_id blocks the account and removes shared relationships. Returns ok. |
+| DELETE /ink/api/blocks/{user_id} | Unblocks the account. Returns ok. |
+| POST /ink/api/reports | target_user_id, reason (1–255 characters) and optional post_id. Returns ok. |

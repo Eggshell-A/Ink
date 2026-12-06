@@ -9,12 +9,9 @@ import theme from './theme/theme.js';
 createRoot(document.getElementById('root')).render(
   <ThemeProvider theme={theme}>
     <GlobalStyles />
-    <BrowserRouter basename="/ink">
+    <BrowserRouter basename="/ink/">
       <Routes>
-        <Route path="/" element={<App />} />
-        <Route path="/login" element={<App />} />
-        <Route path="/register" element={<App />} />
-        <Route path="/phase0-check" element={<App />} />
+        <Route path="*" element={<App />} />
       </Routes>
     </BrowserRouter>
   </ThemeProvider>,

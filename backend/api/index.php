@@ -28,6 +28,11 @@ $methods = [
     '/ink/api/auth/login' => 'POST',
     '/ink/api/auth/logout' => 'POST',
 ];
+$route = str_starts_with($path, '/ink/api/') ? substr($path, strlen('/ink/api')) : '';
+$community = require __DIR__ . '/src/community-routes.php';
+if ($community !== null) {
+    $methods[$path] = $community[1];
+}
 $postId = null;
 if (preg_match('~^/ink/api/posts/([1-9][0-9]{0,9})$~D', $path, $match)) {
     $postId = (int) $match[1];
@@ -58,9 +63,9 @@ try {
     }
 
     $profile = $path === '/ink/api/profile' || $path === '/ink/api/profile/lines';
-    if ($profile && !isset($_SESSION['user']['id'])) {
+    if (($profile || $community !== null) && !isset($_SESSION['user']['id'])) {
         http_response_code(401);
-        echo json_encode(['error' => 'Sign in to view your profile.']);
+        echo json_encode(['error' => $profile ? 'Sign in to view your profile.' : 'Sign in to continue.']);
         exit;
     }
 
@@ -91,6 +96,22 @@ try {
     require_once __DIR__ . '/src/AuthService.php';
     $config = require __DIR__ . '/config/config.php';
     $db = Database::getConnection($config);
+    if ($community !== null) {
+        $handler = $community[0];
+        require_once __DIR__ . '/src/' . $handler . '.php';
+        try {
+            $result = $handler::handle($db, (int) $_SESSION['user']['id'], $route, $method, is_array($input) ? $input : []);
+            echo json_encode($result);
+        } catch (OutOfBoundsException | DomainException | InvalidArgumentException $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $status = $error instanceof OutOfBoundsException ? 404 : ($error instanceof DomainException ? 409 : 422);
+            http_response_code($status);
+            echo json_encode(['error' => $error->getMessage()]);
+        }
+        exit;
+    }
     if ($profile) {
         require_once __DIR__ . '/src/Profile.php';
         $owner = $_SESSION['user']['id'];

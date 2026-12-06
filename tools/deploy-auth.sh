@@ -1,5 +1,5 @@
 #!/bin/sh
-# Publish the Phase 1 build to the existing Ink coursework directory.
+# Publish the verified build within the existing Ink coursework directory.
 set -eu
 cd "$(dirname "$0")/.."
 (cd frontend && npm run build)
@@ -14,12 +14,22 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$stage/api/config"
-cp backend/api/.htaccess backend/api/index.php "$stage/api/"
+cp backend/api/.htaccess "$stage/api/"
+cp backend/api/index.php "$stage/api/ink-entry-next.php"
 cp -R backend/api/src "$stage/api/"
 cp backend/api/config/config.example.php backend/api/config/constants.php "$stage/api/config/"
 cp -R frontend/dist/assets "$stage/"
 cp frontend/dist/.htaccess "$stage/"
 COPYFILE_DISABLE=1 tar -czf "$stage/package.tgz" -C "$stage" .htaccess api assets
+
+# Reuse a private SSH session when the operator has opened one.
+ink_ssh() {
+    if ssh -S "$HOME/.ssh/ink-part2-%C" -O check nuwebspace >/dev/null 2>&1; then
+        ssh -S "$HOME/.ssh/ink-part2-%C" "$@"
+    else
+        ssh "$@"
+    fi
+}
 
 # Resolve the host's public_html alias, then enter only its existing ink child.
 enter_ink=$(cat <<'REMOTE'
@@ -46,8 +56,8 @@ REMOTE
 )
 step='upload Ink API and assets'
 echo "1/4 Uploading Ink API and assets..."
-ssh nuwebspace "$enter_ink
-tar -xzf -" < "$stage/package.tgz"
+ink_ssh nuwebspace "$enter_ink
+tar -xzf - && php -l api/ink-entry-next.php && mv -f api/ink-entry-next.php api/index.php" < "$stage/package.tgz"
 
 # Read the password on the host so it never enters the archive or shell history.
 remote=$(cat <<'REMOTE'
@@ -86,7 +96,7 @@ REMOTE
 )
 step='configure the database connection'
 echo "2/4 Verifying the database configuration..."
-ssh -t nuwebspace "$enter_ink
+ink_ssh -t nuwebspace "$enter_ink
 $remote"
 
 # Test the web PHP connection without creating a user or a failed-login record.
@@ -102,6 +112,10 @@ if test "$status" != 401; then
 fi
 status=$(curl -sS -o "$stage/posts.json" -w '%{http_code}' https://w26049443.nuwebspace.co.uk/ink/api/posts)
 if [ "$status" != 401 ]; then echo "Timeline check failed (HTTP $status)." >&2; exit 1; fi
+for endpoint in profile discover/next daily matches notifications; do
+    status=$(curl -sS -o "$stage/guest.json" -w '%{http_code}' "https://w26049443.nuwebspace.co.uk/ink/api/$endpoint")
+    if [ "$status" != 401 ]; then echo "Private route $endpoint failed (HTTP $status)." >&2; exit 1; fi
+done
 step='publish and verify the PWA'
 echo "4/4 Publishing the Ink PWA..."
 COPYFILE_DISABLE=1 tar -czf "$stage/entrypoints.tgz" -C frontend/dist index.html sw.js
@@ -116,7 +130,7 @@ for entry in index.html sw.js; do
 done
 REMOTE
 )
-ssh nuwebspace "$enter_ink
+ink_ssh nuwebspace "$enter_ink
 $remote" < "$stage/entrypoints.tgz"
 curl -fsS https://w26049443.nuwebspace.co.uk/ink/ > "$stage/published.html"
 cmp frontend/dist/index.html "$stage/published.html"

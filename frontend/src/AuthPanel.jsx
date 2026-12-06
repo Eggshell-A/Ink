@@ -1,9 +1,7 @@
-import InkLines from './InkLines.jsx';
-import Timeline from './Timeline.jsx';
-import PostComposer from './PostComposer.jsx';
 // Show the account form and keep the interface in sync with the PHP session.
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import Community from './Community.jsx';
 import styled from '@emotion/styled';
 
 const Panel = styled.section`
@@ -78,7 +76,6 @@ async function readSession() {
 
 /** Require a session check before displaying authenticated content. */
 export default function AuthPanel() {
-  const [timelineVersion, setTimelineVersion] = useState(0);
   const [session, setSession] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -194,13 +191,6 @@ export default function AuthPanel() {
             ? 'Create an account'
             : 'Sign in'}
       </h2>
-      {session.user && <InkLines csrfToken={session.csrf_token} />}
-      {session.user && (
-        <PostComposer
-          csrfToken={session.csrf_token}
-          onPublished={() => setTimelineVersion((n) => n + 1)}
-        />
-      )}
       <form key={pathname} onSubmit={submit}>
         {!session.user && (
           <>
@@ -257,7 +247,7 @@ export default function AuthPanel() {
         </button>
       </form>
       <p role="status">{message}</p>
-      {session.user && <Timeline key={timelineVersion} session={session} />}
+      {session.user && <Community session={session} />}
       {!session.user && !busy && (
         <Link
           to={register ? '/login' : '/register'}

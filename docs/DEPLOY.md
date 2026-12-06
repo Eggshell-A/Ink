@@ -40,3 +40,7 @@ The build writes static files to `frontend/dist/` with the `/ink/` base path. No
 - Open and refresh `/ink/phase0-check`; the React Router test route should render the welcome page.
 - Verify direct access to private API directories is denied before storing configuration or source files in them.
 - Record results and unresolved issues in `docs/PROGRESS.md`.
+
+## Current Part 2 release
+
+The existing production schema supports the community features. For an update, run `sh tools/deploy-auth.sh` on the Mac. It packages the compiled frontend and PHP source, retains the existing private configuration, checks authentication and guest restrictions, then publishes the entry page and worker and compares public assets with the build. An available SSH control session at `~/.ssh/ink-part2-%C` is reused. The success line is `Verified Ink PWA release.`.
